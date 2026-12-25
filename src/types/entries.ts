@@ -72,3 +72,86 @@ export interface VehicleEntryOut extends MovementClassification {
 export interface ExitRequest {
   rejected_material_on_vehicle?: boolean;
 }
+
+export interface ChallanLineOut {
+  id: number;
+  line_no: number;
+  material: string;
+  quantity: number;
+  uom: string;
+  ocr_confidence: number | null;
+}
+
+export interface GeneralMaterialLineOut {
+  id: number;
+  line_no: number;
+  item_group_id: number | null;
+  description: string;
+  quantity: number;
+}
+
+export interface WeighmentOut {
+  id: number;
+  kind: string;
+  weight: number;
+  unit: string;
+  source: string;
+  indicator_frame_ref: string | null;
+  stable: boolean | null;
+  manual_reason: string | null;
+  supersedes_id: number | null;
+  captured_by_id: number | null;
+  captured_at: string;
+  is_superseded: boolean;
+  machine_id: number | null;
+}
+
+export interface QualityLineSummary {
+  challan_line_id: number;
+  accepted_qty: number;
+  rejected_qty: number;
+  remarks: string | null;
+}
+
+export interface QualitySummary {
+  result: string;
+  source: string;
+  inspected_by_name: string | null;
+  inspected_at: string | null;
+  remarks: string | null;
+  lines: QualityLineSummary[];
+}
+
+export interface GrnSummary {
+  status: string;
+  erp_status: string | null;
+  erp_grn_number: string | null;
+  return_pass_number: string | null;
+  total_rejected_qty: number;
+  approved_at: string | null;
+}
+
+export interface AuditOut {
+  id: number;
+  action: string;
+  field: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  is_manual_override: boolean;
+  actor_user_id: number | null;
+  actor_name: string | null;
+  actor_service: string | null;
+  created_at: string;
+}
+
+// The full pass detail (see Backend/app/schemas.py's PassDetailOut) returned by GET /entries/{id}
+// - everything VehicleEntryOut has, plus the material lines, weighments, quality/GRN summaries
+// and the audit trail that make up a pass's complete history, consumable or returnable alike.
+export interface PassDetailOut extends VehicleEntryOut {
+  challan_lines: ChallanLineOut[];
+  material_lines: GeneralMaterialLineOut[];
+  weighments: WeighmentOut[];
+  quality: QualitySummary | null;
+  grn: GrnSummary | null;
+  audit: AuditOut[];
+}

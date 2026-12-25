@@ -80,7 +80,7 @@ export function EntryDetailScreen({ route, navigation }: { route: any; navigatio
 
         {entry.flow_type ? (
           <Card>
-            <Text style={styles.sectionTitle}>Flow 2/3 transfer</Text>
+            <Text style={styles.sectionTitle}>{entry.flow_type === 'returnable' ? 'Returnable transfer' : 'Asset transfer'}</Text>
             <Row label="Flow" value={entry.flow_type} />
             <Row label="Leg" value={entry.leg === 'out' ? 'Outbound (OUT)' : 'Inbound (IN)'} />
             <Row label="Effect" value={entry.movement_effect ?? 'Not yet dispatched'} />
@@ -89,6 +89,85 @@ export function EntryDetailScreen({ route, navigation }: { route: any; navigatio
                 ? 'This transfer dispatches automatically when this vehicle gates out.'
                 : 'This transfer was received when this vehicle gated in.'}
             </Text>
+          </Card>
+        ) : null}
+
+        {entry.challan_lines.length > 0 ? (
+          <Card>
+            <Text style={styles.sectionTitle}>Challan lines</Text>
+            {entry.challan_lines.map(line => (
+              <Row key={line.id} label={line.material} value={`${line.quantity} ${line.uom}`} />
+            ))}
+          </Card>
+        ) : null}
+
+        {entry.material_lines.length > 0 ? (
+          <Card>
+            <Text style={styles.sectionTitle}>Material lines</Text>
+            {entry.material_lines.map(line => (
+              <Row key={line.id} label={line.description} value={line.quantity} />
+            ))}
+          </Card>
+        ) : null}
+
+        {entry.weighments.length > 0 ? (
+          <Card>
+            <Text style={styles.sectionTitle}>Weighments</Text>
+            {entry.weighments.map(weighment => (
+              <View key={weighment.id} style={styles.historyItem}>
+                <View style={styles.historyItemHeader}>
+                  <Text style={styles.historyItemTitle}>
+                    {weighment.kind === 'gross' ? 'Gross' : 'Tare'} · {weighment.weight} {weighment.unit}
+                  </Text>
+                  {weighment.is_superseded ? <Badge label="Superseded" tone="warn" /> : null}
+                </View>
+                <Text style={styles.historyItemMeta}>
+                  {weighment.source === 'manual' ? 'Manual entry' : 'Indicator reading'} · {new Date(weighment.captured_at).toLocaleString()}
+                </Text>
+                {weighment.manual_reason ? <Text style={styles.historyItemMeta}>Reason: {weighment.manual_reason}</Text> : null}
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        {entry.quality ? (
+          <Card>
+            <Text style={styles.sectionTitle}>Quality</Text>
+            <Row label="Result" value={entry.quality.result} />
+            <Row label="Inspected by" value={entry.quality.inspected_by_name ?? '—'} />
+            {entry.quality.inspected_at ? <Row label="Inspected at" value={new Date(entry.quality.inspected_at).toLocaleString()} /> : null}
+            {entry.quality.remarks ? <Row label="Remarks" value={entry.quality.remarks} /> : null}
+          </Card>
+        ) : null}
+
+        {entry.grn ? (
+          <Card>
+            <Text style={styles.sectionTitle}>GRN</Text>
+            <Row label="Status" value={entry.grn.status} />
+            {entry.grn.erp_grn_number ? <Row label="ERP GRN number" value={entry.grn.erp_grn_number} /> : null}
+            {entry.grn.total_rejected_qty > 0 ? <Row label="Rejected qty" value={entry.grn.total_rejected_qty} /> : null}
+          </Card>
+        ) : null}
+
+        {entry.audit.length > 0 ? (
+          <Card>
+            <Text style={styles.sectionTitle}>History</Text>
+            {entry.audit.map(event => (
+              <View key={event.id} style={styles.historyItem}>
+                <View style={styles.historyItemHeader}>
+                  <Text style={styles.historyItemTitle}>{event.action}</Text>
+                  {event.is_manual_override ? <Badge label="Manual" tone="warn" /> : null}
+                </View>
+                {event.field ? (
+                  <Text style={styles.historyItemMeta}>
+                    {event.field}: {event.old_value ?? '—'} → {event.new_value ?? '—'}
+                  </Text>
+                ) : null}
+                <Text style={styles.historyItemMeta}>
+                  {event.actor_name ?? event.actor_service ?? 'System'} · {new Date(event.created_at).toLocaleString()}
+                </Text>
+              </View>
+            ))}
           </Card>
         ) : null}
 
@@ -110,4 +189,8 @@ const styles = StyleSheet.create({
   rowLabel: { color: '#6b7785', fontSize: 13 },
   rowValue: { color: '#15263a', fontSize: 13, fontWeight: '600' },
   hint: { color: '#6b7785', fontSize: 12, lineHeight: 17, marginTop: 6 },
+  historyItem: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#eef1f4' },
+  historyItemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  historyItemTitle: { color: '#15263a', fontSize: 13, fontWeight: '700' },
+  historyItemMeta: { color: '#6b7785', fontSize: 12, marginTop: 2 },
 });

@@ -1,5 +1,5 @@
 import apiClient from './client';
-import { ExitRequest, PassState, PassType, VehicleEntryCreate, VehicleEntryOut } from '../types/entries';
+import { ExitRequest, PassDetailOut, PassState, PassType, VehicleEntryCreate, VehicleEntryOut } from '../types/entries';
 
 export interface CapturedPhoto {
   uri: string;
@@ -22,8 +22,8 @@ export async function listEntries(params?: {
   return data;
 }
 
-export async function getEntry(entryId: number): Promise<VehicleEntryOut> {
-  const { data } = await apiClient.get<VehicleEntryOut>(`/entries/${entryId}`);
+export async function getEntry(entryId: number): Promise<PassDetailOut> {
+  const { data } = await apiClient.get<PassDetailOut>(`/entries/${entryId}`);
   return data;
 }
 
