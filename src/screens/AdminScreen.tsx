@@ -158,7 +158,7 @@ function MachineModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView>
+      <SafeAreaView style={styles.safeArea}>
         <ScrollView style={styles.screen} contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>{editing ? 'Edit machine' : 'New machine'}</Text>
 
@@ -230,7 +230,7 @@ function UserRow({ user, projects, onPress }: { user: AdminUser; projects: Proje
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress}>
       <Card>
-        <View style={styles.rowHeader}>UserRowProps
+        <View style={styles.rowHeader}>
           <Text style={styles.rowTitle}>{user.full_name}</Text>
           <Badge label={user.is_active ? 'active' : 'inactive'} tone={user.is_active ? 'good' : 'crit'} />
         </View>
@@ -346,7 +346,7 @@ function UserModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView>
+      <SafeAreaView style={styles.safeArea}>
         <ScrollView style={styles.screen} contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>{editing ? 'Edit user' : 'New user'}</Text>
 
@@ -484,7 +484,7 @@ export function AdminScreen() {
   }
 
   return (
-    <SafeAreaView>
+    <SafeAreaView style={styles.safeArea}>
       <View style={styles.screen}>
         <View style={styles.header}>
           <Text style={styles.title}>Admin</Text>
@@ -543,6 +543,7 @@ export function AdminScreen() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
   screen: { flex: 1, backgroundColor: BG },
   header: { paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '700', color: TEXT },
@@ -557,7 +558,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   segment: { flex: 1, paddingVertical: 9, borderRadius: RADIUS - 4, alignItems: 'center' },
-  segmentActive: { backgroundColor: ACCENT_DARK.blue },
+  segmentActive: { backgroundColor: ACCENT_DARK.primary },
   segmentText: { color: MUTED, fontSize: 13, fontWeight: '600' },
   segmentTextActive: { color: '#fff', fontWeight: '700' },
   list: { padding: 16, paddingTop: 10 },
@@ -570,7 +571,7 @@ const styles = StyleSheet.create({
   hint: { color: MUTED, fontSize: 12, lineHeight: 17, marginTop: 4, marginBottom: 6, fontWeight: '500' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: BORDER_WIDTH, borderColor: BORDER, backgroundColor: SURFACE, borderRadius: RADIUS, paddingVertical: 7, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: ACCENT_DARK.blue, borderColor: ACCENT_DARK.blue },
+  chipActive: { backgroundColor: ACCENT_DARK.primary, borderColor: ACCENT_DARK.primary },
   chipText: { color: MUTED, fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   cancelLink: { alignItems: 'center', marginTop: 14 },

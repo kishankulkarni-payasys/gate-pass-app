@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { approveMovement, draftMovement, getDisposition, listMovements } from '../api/gatepass';
 import { listProjects } from '../api/projects';
 import { useAuth } from '../auth/AuthContext';
-import { Badge, Card, ErrorText, FieldLabel, Input, PrimaryButton } from '../components/ui';
+import { Badge, Card, ErrorText, FieldLabel, Input, PrimaryButton, Select } from '../components/ui';
 import { extractErrorMessage } from '../api/client';
 import { ItemType, MovementIntent, MovementOut, MovementStatus, MovementSubjectType, SourceDocType } from '../types/gatepass';
 
@@ -118,7 +118,7 @@ function DraftMovementModal({ visible, onClose }: DraftMovementModalProps) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView>
+      <SafeAreaView style={styles.screen}>
         <View style={styles.screen}>
           <ScrollView contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>Draft a movement</Text>
@@ -200,32 +200,22 @@ function DraftMovementModal({ visible, onClose }: DraftMovementModalProps) {
           ) : null}
 
           <FieldLabel label="From project" />
-          <View style={styles.chipRow}>
-            {(projects ?? []).map(project => (
-              <TouchableOpacity
-                key={project.id}
-                accessibilityRole="button"
-                style={[styles.chip, sourceProjectId === project.id && styles.chipActive]}
-                onPress={() => setSourceProjectId(project.id)}
-              >
-                <Text style={[styles.chipText, sourceProjectId === project.id && styles.chipTextActive]}>{project.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <Select
+            label="From project"
+            value={sourceProjectId}
+            options={(projects ?? []).map(project => ({ value: project.id, label: project.name }))}
+            onChange={setSourceProjectId}
+            placeholder="Choose source project"
+          />
 
           <FieldLabel label="To project" />
-          <View style={styles.chipRow}>
-            {(projects ?? []).map(project => (
-              <TouchableOpacity
-                key={project.id}
-                accessibilityRole="button"
-                style={[styles.chip, destProjectId === project.id && styles.chipActive]}
-                onPress={() => setDestProjectId(project.id)}
-              >
-                <Text style={[styles.chipText, destProjectId === project.id && styles.chipTextActive]}>{project.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <Select
+            label="To project"
+            value={destProjectId}
+            options={(projects ?? []).map(project => ({ value: project.id, label: project.name }))}
+            onChange={setDestProjectId}
+            placeholder="Choose destination project"
+          />
 
           <ErrorText message={error} />
           <PrimaryButton label="Draft movement" onPress={handleSubmit} disabled={!canSubmit} loading={draftMutation.isPending} />
@@ -254,7 +244,7 @@ export function MovementsScreen() {
   }
 
   return (
-    <SafeAreaView>
+    <SafeAreaView style={styles.screen}>
       <View style={styles.screen}>
         <View style={styles.header}>
           <Text style={styles.title}>Movements</Text>
@@ -292,11 +282,6 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: '#fff' },
   segmentText: { color: '#526171', fontSize: 13, fontWeight: '600' },
   segmentTextActive: { color: '#1d3a6e' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#dce2e8', borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: '#e7edf7', borderColor: '#1d3a6e' },
-  chipText: { color: '#526171', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#1d3a6e' },
   cancelLink: { alignItems: 'center', marginTop: 14 },
   cancelLinkText: { color: '#6b7785', fontSize: 13, fontWeight: '600' },
   flowResult: { fontSize: 12.5, color: '#526171', marginTop: 10 },

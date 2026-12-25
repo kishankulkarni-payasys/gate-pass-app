@@ -6,6 +6,7 @@ import { EntriesStackNavigator } from './EntriesStackNavigator';
 import { MovementsScreen } from '../screens/MovementsScreen';
 import { RegistersScreen } from '../screens/RegistersScreen';
 import { WeighbridgeScreen } from '../screens/WeighbridgeScreen';
+import { GrnScreen } from '../screens/GrnScreen';
 import { AdminScreen } from '../screens/AdminScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { useAuth } from '../auth/AuthContext';
@@ -18,6 +19,7 @@ const TAB_GLYPHS: Record<string, string> = {
   Movements: '\u21c4', // left-right arrows
   Registers: '\u25a4', // filled register/list square
   Weighbridge: '\u2696', // scale
+  Store: '\u25a4', // filled register/list square (GRN / store work queue)
   Admin: '\u2699', // gear
   Account: '\u25c9', // fisheye (person placeholder)
 };
@@ -43,6 +45,10 @@ export function TabNavigator() {
       <Tab.Screen name="Registers" component={RegistersScreen} />
       {user?.role === 'weighbridge_operator' || user?.role === 'admin' ? (
         <Tab.Screen name="Weighbridge" component={WeighbridgeScreen} />
+      ) : null}
+      {/* Matches the backend's GRN_LIST_ROLES (app/auth.py) for GET /api/grn. */}
+      {user?.role === 'admin' || user?.role === 'store_incharge' || user?.role === 'site_supervisor' ? (
+        <Tab.Screen name="Store" component={GrnScreen} />
       ) : null}
       {user?.role === 'admin' ? <Tab.Screen name="Admin" component={AdminScreen} /> : null}
       <Tab.Screen name="Account" component={AccountScreen} />

@@ -18,7 +18,7 @@ export function AccountScreen() {
   const { user, logout } = useAuth();
 
   return (
-    <SafeAreaView>
+    <SafeAreaView style={styles.safeArea}>
       <View style={styles.screen}>
         <View style={styles.header}>
           <Text style={styles.title}>Account</Text>
@@ -37,6 +37,7 @@ export function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
   screen: { flex: 1, backgroundColor: '#f6f8fa' },
   header: { paddingHorizontal: 16, paddingTop: 12 },
   title: { fontSize: 22, fontWeight: '800', color: '#15263a' },

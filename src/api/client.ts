@@ -21,6 +21,7 @@ export function extractErrorMessage(error: unknown, fallback: string): string {
     const detail = error.response?.data?.detail;
     if (typeof detail === 'string') return detail;
     if (error.response?.status === 401) return 'Your session has expired. Please log in again.';
+    if (!error.response) return 'Cannot reach the server. Check that the backend is running and try again.';
   }
   return fallback;
 }

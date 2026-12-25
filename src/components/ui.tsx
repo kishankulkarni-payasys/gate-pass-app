@@ -90,7 +90,7 @@ export function PrimaryButton({
 
   const backgroundColor = pressedAmount.interpolate({
     inputRange: [0, 1],
-    outputRange: [ACCENT_DARK.blue, ACCENT_DARK.blueActive],
+    outputRange: [ACCENT_DARK.primary, ACCENT_DARK.primaryActive],
   });
 
   return (
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   },
   selectText: { fontSize: 14, color: TEXT, fontWeight: '500', flex: 1 },
   selectPlaceholder: { color: MUTED },
-  selectChevron: { color: ACCENT_DARK.blue, fontSize: 16, marginLeft: 8, fontWeight: '700' },
+  selectChevron: { color: ACCENT_DARK.primary, fontSize: 16, marginLeft: 8, fontWeight: '700' },
   selectOverlay: { flex: 1, backgroundColor: 'rgba(31,41,55,0.5)', justifyContent: 'flex-end' },
   selectSheet: {
     backgroundColor: SURFACE,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   selectSheetTitle: { fontSize: 13, fontWeight: '700', color: MUTED, letterSpacing: 0.2, padding: 16, paddingBottom: 8 },
   selectOption: { paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: BORDER_WIDTH, borderTopColor: BORDER },
   selectOptionText: { fontSize: 14, color: TEXT, fontWeight: '500' },
-  selectOptionTextActive: { color: ACCENT_DARK.blue, fontWeight: '700' },
+  selectOptionTextActive: { color: ACCENT_DARK.primary, fontWeight: '700' },
 
   multiSelectRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   checkbox: {
@@ -360,13 +360,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: { backgroundColor: ACCENT_DARK.blue, borderColor: ACCENT_DARK.blue },
+  checkboxChecked: { backgroundColor: ACCENT_DARK.primary, borderColor: ACCENT_DARK.primary },
   checkboxMark: { color: '#fff', fontSize: 13, fontWeight: '700' },
   multiSelectDone: {
     margin: 12,
     height: 44,
     borderRadius: BUTTON_RADIUS,
-    backgroundColor: ACCENT_DARK.blue,
+    backgroundColor: ACCENT_DARK.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

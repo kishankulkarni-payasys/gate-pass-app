@@ -8,7 +8,6 @@ export const MUTED = '#4B5563';
 // Bright tiles/fills — pair with dark TEXT, never with white text (too low contrast).
 export const ACCENT = {
   orange: '#FF5722',
-  blue: '#2196F3',
   green: '#4CAF50',
   amber: '#FFC107',
   purple: '#9C27B0',
@@ -16,10 +15,12 @@ export const ACCENT = {
 };
 
 // Darker shades — safe as solid surfaces behind white text (buttons, strong badges).
+// `primary` is the brand accent (buttons, active states, links) — a burnt orange,
+// matching the login screen's theme.
 export const ACCENT_DARK = {
   orange: '#BF360C',
-  blue: '#1976D2',
-  blueActive: '#0D47A1',
+  primary: '#AB4A22',
+  primaryActive: '#7A3419',
   green: '#2E7D32',
   cyan: '#00838F',
 };

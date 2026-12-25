@@ -28,16 +28,25 @@ export interface ChallanLineIn {
   uom: string;
 }
 
+export interface GeneralMaterialLineIn {
+  item_group_id: number | null;
+  description: string;
+  quantity: number;
+}
+
 export interface VehicleEntryCreate {
   vehicle_number: string;
   project_id: number;
-  machine_key: string;
+  // Required for an inward pass (weighbridge credential); a general pass never weighs and may
+  // omit it (see Backend/app/pass_creation.py::_resolve_project_directly).
+  machine_key?: string | null;
   driver_name: string;
   driver_phone?: string | null;
   pass_type: PassType;
   po_number?: string | null;
   challan_number?: string | null;
   challan_lines?: ChallanLineIn[];
+  material_lines?: GeneralMaterialLineIn[];
   material_description?: string | null;
   material_quantity?: number | null;
   material_unit?: string | null;

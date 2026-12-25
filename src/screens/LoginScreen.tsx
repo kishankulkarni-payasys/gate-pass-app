@@ -1,18 +1,34 @@
 import React, { useState } from 'react';
 // @ts-ignore React Native's package types require bundler-compatible module resolution.
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorText, PrimaryButton } from '../components/ui';
-import { ACCENT, ACCENT_DARK, BG, BORDER, BORDER_WIDTH, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
+import { BORDER, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { extractErrorMessage } from '../api/client';
 
-// Thin callback to the app's full accent palette — the same tiles used for badges and buttons
-// everywhere else, laid out as a little brand mark rather than used as a gradient.
-const STRIPE_COLORS = [ACCENT.orange, ACCENT.green, ACCENT.amber, ACCENT.purple, ACCENT.cyan];
+// Theme for this screen only — a dark "ops portal" hero over a floating white
+// sign-in card, distinct from the flat light palette used elsewhere in the app.
+const HERO_BG = '#0F171E';
+const ORANGE = '#D86533';
+const ORANGE_DEEP = '#AB4A22';
+const PEACH = '#FAEEE8';
+const HERO_TEXT_MUTED = '#9AA5B1';
+const HERO_TEXT_FAINT = '#6B7682';
+const CHECK_BG = 'rgba(216,102,51,0.18)';
 
-function IconField({
-  icon,
+function CheckRow({ label }: { label: string }) {
+  return (
+    <View style={styles.checkRow}>
+      <View style={styles.checkBadge}>
+        <Text style={styles.checkMark}>✓</Text>
+      </View>
+      <Text style={styles.checkText}>{label}</Text>
+    </View>
+  );
+}
+
+function Field({
+  label,
   value,
   onChangeText,
   placeholder,
@@ -20,7 +36,7 @@ function IconField({
   rightAction,
   autoCapitalize,
 }: {
-  icon: string;
+  label: string;
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
@@ -30,30 +46,32 @@ function IconField({
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.fieldRow, focused && styles.fieldRowFocused]}>
-      <View style={styles.fieldIconWrap}>
-        <Text style={styles.fieldIcon}>{icon}</Text>
+    <>
+      <View style={styles.fieldLabelRow}>
+        <Text style={styles.fieldLabel}>{label}</Text>
+        {rightAction ? (
+          <TouchableOpacity accessibilityRole="button" onPress={rightAction.onPress} hitSlop={8}>
+            <Text style={styles.fieldActionText}>{rightAction.label}</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
-      <TextInput
-        // Android doesn't redraw an already-mounted input when secureTextEntry changes
-        // mid-session, so force a remount by keying on it whenever this field can toggle.
-        key={String(secureTextEntry)}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={MUTED}
-        secureTextEntry={secureTextEntry}
-        autoCapitalize={autoCapitalize ?? 'none'}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={styles.fieldInput}
-      />
-      {rightAction ? (
-        <TouchableOpacity accessibilityRole="button" onPress={rightAction.onPress} style={styles.fieldAction} hitSlop={8}>
-          <Text style={styles.fieldActionText}>{rightAction.label}</Text>
-        </TouchableOpacity>
-      ) : null}
-    </View>
+      <View style={[styles.fieldRow, focused && styles.fieldRowFocused]}>
+        <TextInput
+          // Android doesn't redraw an already-mounted input when secureTextEntry changes
+          // mid-session, so force a remount by keying on it whenever this field can toggle.
+          key={String(secureTextEntry)}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={MUTED}
+          secureTextEntry={secureTextEntry}
+          autoCapitalize={autoCapitalize ?? 'none'}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={styles.fieldInput}
+        />
+      </View>
+    </>
   );
 }
 
@@ -79,40 +97,46 @@ export function LoginScreen() {
   }
 
   return (
-    <SafeAreaView>
-      <KeyboardAvoidingView style={[styles.flex, styles.screen]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView {...({ style: styles.screen } as any)}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.brandBand}>
-            {/* Oversized, low-opacity flat shapes bleeding off the band's edges — decoration only. */}
-            <View pointerEvents="none" style={[styles.decoCircle, styles.decoCircleTopLeft, { backgroundColor: ACCENT.cyan }]} />
-            <View pointerEvents="none" style={[styles.decoCircle, styles.decoCircleBottomRight, { backgroundColor: ACCENT.purple }]} />
-            <View pointerEvents="none" style={[styles.decoSquare, styles.decoSquareTopRight, { backgroundColor: ACCENT.amber }]} />
-
-            <View style={styles.logoRing}>
-              <View style={styles.logoBadge}>
-                <Text style={styles.logoGlyph}>🚧</Text>
+          <View style={styles.hero}>
+            <View style={styles.topBar}>
+              <View style={styles.brandRow}>
+                <View style={styles.brandMark}>
+                  <Text style={styles.brandMarkText}>G</Text>
+                </View>
+                <Text style={styles.brandWordmark}>GatePass</Text>
               </View>
+              <Text style={styles.portalLabel}>SECURE ACCESS PORTAL</Text>
             </View>
-            <Text style={styles.title}>GatePass</Text>
-            <Text style={styles.subtitle}>Plant gate-entry & materials control</Text>
 
-            <View style={styles.stripe}>
-              {STRIPE_COLORS.map(color => (
-                <View key={color} style={[styles.stripeTile, { backgroundColor: color }]} />
-              ))}
+            <Text style={styles.eyebrow}>GATE OPERATIONS, SIMPLIFIED</Text>
+            <Text style={styles.headline}>
+              Every arrival.{'\n'}
+              <Text style={styles.headlineAccent}>Accounted for.</Text>
+            </Text>
+            <Text style={styles.heroSubtext}>
+              One secure workspace for vehicle entry, site operations, and weighbridge teams.
+            </Text>
+
+            <View style={styles.checklist}>
+              <CheckRow label="Clear vehicle entry records" />
+              <CheckRow label="Connected weighbridge workflow" />
             </View>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardHeading}>Welcome back</Text>
-            <Text style={styles.cardSubheading}>Sign in with the account your site admin set up for you.</Text>
+            <View style={styles.shieldBadge}>
+              <Text style={styles.shieldGlyph}>🛡️</Text>
+            </View>
+            <Text style={styles.cardEyebrow}>WELCOME BACK</Text>
+            <Text style={styles.cardHeading}>Sign in to GatePass</Text>
+            <Text style={styles.cardSubheading}>Enter your work credentials to continue.</Text>
 
-            <Text style={styles.fieldLabel}>Username, email or phone</Text>
-            <IconField icon="👤" value={username} onChangeText={setUsername} placeholder="e.g. guard01" />
-
-            <Text style={styles.fieldLabel}>Password</Text>
-            <IconField
-              icon="🔒"
+            <Field label="Username" value={username} onChangeText={setUsername} placeholder="e.g. admin@yourcompany.com" />
+            <Field
+              label="Password"
               value={password}
               onChangeText={setPassword}
               placeholder="••••••••"
@@ -120,111 +144,124 @@ export function LoginScreen() {
               rightAction={{ label: showPassword ? 'Hide' : 'Show', onPress: () => setShowPassword(v => !v) }}
             />
 
-            <ErrorText message={error} />
-            <PrimaryButton label="Log in" onPress={handleSubmit} loading={isSubmitting} />
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <Text style={styles.footnote}>Don't have an account? Contact your site admin.</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isSubmitting }}
+              style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
+              onPress={handleSubmit}
+              disabled={isSubmitting}
+              activeOpacity={0.85}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <Text style={styles.submitButtonText}>Sign in securely</Text>
+                  <Text style={styles.submitButtonArrow}>→</Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+            <Text style={styles.secureFootnote}>🔒 Secure access for authorized team members</Text>
           </View>
+
+          <Text style={styles.pageFootnote}>GatePass • SITE OPERATIONS PLATFORM</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const DECO_CIRCLE_SIZE = 180;
-const DECO_SQUARE_SIZE = 70;
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: BG },
+  screen: { flex: 1, backgroundColor: HERO_BG },
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center' },
+  scroll: { flexGrow: 1 },
 
-  brandBand: {
-    backgroundColor: ACCENT_DARK.blue,
-    alignItems: 'center',
-    paddingTop: 56,
-    paddingBottom: 36,
-    paddingHorizontal: 24,
-    overflow: 'hidden',
-  },
-  decoCircle: { position: 'absolute', width: DECO_CIRCLE_SIZE, height: DECO_CIRCLE_SIZE, borderRadius: DECO_CIRCLE_SIZE / 2, opacity: 0.16 },
-  decoCircleTopLeft: { top: -DECO_CIRCLE_SIZE * 0.55, left: -DECO_CIRCLE_SIZE * 0.45 },
-  decoCircleBottomRight: { bottom: -DECO_CIRCLE_SIZE * 0.6, right: -DECO_CIRCLE_SIZE * 0.4 },
-  decoSquare: { position: 'absolute', width: DECO_SQUARE_SIZE, height: DECO_SQUARE_SIZE, borderRadius: 16, opacity: 0.18, transform: [{ rotate: '24deg' }] },
-  decoSquareTopRight: { top: 18, right: 28 },
+  hero: { backgroundColor: HERO_BG, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 28 },
 
-  logoRing: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: ACCENT.amber,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-    // Soft drop shadow — lifts the badge off the brand band instead of sitting flush on it.
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: SURFACE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoGlyph: { fontSize: 30 },
-  title: { fontSize: 28, fontWeight: '800', color: '#fff', textAlign: 'center', letterSpacing: 0.3 },
-  subtitle: { fontSize: 13.5, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginTop: 4, fontWeight: '600' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandMark: { width: 32, height: 32, borderRadius: 9, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  brandMarkText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  brandWordmark: { color: '#fff', fontWeight: '800', fontSize: 17 },
+  portalLabel: { color: HERO_TEXT_FAINT, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8 },
 
-  stripe: { flexDirection: 'row', gap: 6, marginTop: 20 },
-  stripeTile: { width: 22, height: 6, borderRadius: 3 },
+  eyebrow: { color: HERO_TEXT_FAINT, fontSize: 11.5, fontWeight: '700', letterSpacing: 1.2, marginBottom: 10 },
+  headline: { fontSize: 30, fontWeight: '800', color: '#fff', lineHeight: 36 },
+  headlineAccent: { color: ORANGE },
+  heroSubtext: { color: HERO_TEXT_MUTED, fontSize: 14.5, fontWeight: '500', lineHeight: 21, marginTop: 14, maxWidth: 340 },
+
+  checklist: { marginTop: 20, gap: 12 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  checkBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: CHECK_BG, alignItems: 'center', justifyContent: 'center' },
+  checkMark: { color: ORANGE, fontSize: 12, fontWeight: '800' },
+  checkText: { color: HERO_TEXT_MUTED, fontSize: 13.5, fontWeight: '600' },
 
   card: {
-    margin: 24,
-    marginTop: -24,
+    marginHorizontal: 20,
+    marginTop: -8,
     backgroundColor: SURFACE,
-    borderRadius: RADIUS,
-    borderWidth: BORDER_WIDTH,
-    borderColor: BORDER,
-    padding: 20,
-    // Light elevation so the card reads as floating above the band and the page background.
+    borderRadius: 24,
+    padding: 24,
+    // Lifts the card off the dark hero behind it.
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 8,
   },
-  cardHeading: { fontSize: 19, fontWeight: '800', color: TEXT },
-  cardSubheading: { fontSize: 13, color: MUTED, fontWeight: '500', marginTop: 4, marginBottom: 16, lineHeight: 18 },
+  shieldBadge: { width: 48, height: 48, borderRadius: 14, backgroundColor: PEACH, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  shieldGlyph: { fontSize: 20 },
+  cardEyebrow: { color: ORANGE_DEEP, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, marginBottom: 6 },
+  cardHeading: { fontSize: 21, fontWeight: '800', color: TEXT },
+  cardSubheading: { fontSize: 13.5, color: MUTED, fontWeight: '500', marginTop: 4, marginBottom: 18, lineHeight: 18 },
 
-  fieldLabel: { color: MUTED, fontSize: 12.5, fontWeight: '700', letterSpacing: 0.2, marginBottom: 6, marginTop: 14 },
+  fieldLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 6 },
+  fieldLabel: { color: TEXT, fontSize: 13, fontWeight: '600' },
+  fieldActionText: { color: ORANGE_DEEP, fontSize: 12.5, fontWeight: '700' },
   fieldRow: {
+    borderRadius: RADIUS,
+    borderWidth: 1.5,
+    borderColor: BORDER,
+    backgroundColor: SURFACE,
+  },
+  fieldRowFocused: { borderColor: ORANGE_DEEP },
+  fieldInput: { paddingHorizontal: 14, paddingVertical: 12, fontSize: 14.5, color: TEXT, fontWeight: '500' },
+
+  errorText: {
+    color: ORANGE_DEEP,
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 14,
+  },
+
+  submitButton: {
+    marginTop: 20,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: ORANGE_DEEP,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BG,
-    borderRadius: RADIUS,
-    borderWidth: BORDER_WIDTH,
-    borderColor: BORDER,
+    justifyContent: 'center',
+    gap: 8,
   },
-  fieldRowFocused: {
-    borderColor: ACCENT_DARK.blue,
-    borderWidth: 2,
-    // Faint blue glow on focus — echoes the border color instead of a generic black shadow.
-    shadowColor: ACCENT_DARK.blue,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  fieldIconWrap: { width: 42, alignItems: 'center', justifyContent: 'center' },
-  fieldIcon: { fontSize: 16 },
-  fieldInput: { flex: 1, paddingVertical: 11, paddingRight: 10, fontSize: 14, color: TEXT, fontWeight: '500' },
-  fieldAction: { paddingHorizontal: 14, paddingVertical: 11 },
-  fieldActionText: { color: ACCENT_DARK.blue, fontSize: 12.5, fontWeight: '700' },
+  submitButtonDisabled: { opacity: 0.6 },
+  submitButtonText: { color: '#fff', fontSize: 15.5, fontWeight: '700' },
+  submitButtonArrow: { color: '#fff', fontSize: 16, fontWeight: '700' },
 
-  footnote: { textAlign: 'center', color: MUTED, fontSize: 12.5, fontWeight: '500', marginTop: 16 },
+  divider: { height: 1, backgroundColor: BORDER, marginTop: 20, marginBottom: 14 },
+  secureFootnote: { textAlign: 'center', color: MUTED, fontSize: 12, fontWeight: '500' },
+
+  pageFootnote: {
+    textAlign: 'center',
+    color: HERO_TEXT_FAINT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    marginTop: 22,
+    marginBottom: 28,
+  },
 });

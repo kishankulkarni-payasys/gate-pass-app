@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createAsset, listAssetRegister, listReturnableRegister, openReturnable } from '../api/gatepass';
 import { listProjects } from '../api/projects';
 import { listItemGroups, listItems } from '../api/itemCatalog';
-import { Badge, Card, ErrorText, FieldLabel, Input, PrimaryButton, Select } from '../components/ui';
+import { Badge, Card, ErrorText, FieldLabel, Input, MultiSelect, PrimaryButton, Select } from '../components/ui';
 import { extractErrorMessage } from '../api/client';
 import { AssetRegisterOut, ReturnableRegisterOut } from '../types/gatepass';
 import { itemLabel } from '../types/itemCatalog';
@@ -82,6 +82,50 @@ function ItemPickerFields({ picker }: { picker: ReturnType<typeof useItemPicker>
   );
 }
 
+function MultiItemPickerFields({
+  picker,
+  selectedItemIds,
+  onChange,
+  onGroupChange,
+}: {
+  picker: ReturnType<typeof useItemPicker>;
+  selectedItemIds: number[];
+  onChange: (ids: number[]) => void;
+  onGroupChange: (id: number | null) => void;
+}) {
+  return (
+    <>
+      <FieldLabel label="Item group" />
+      <Select
+        label="Item group"
+        value={picker.itemGroupId}
+        onChange={onGroupChange}
+        options={(picker.itemGroupsQuery.data ?? []).map(group => ({ value: group.id, label: group.description }))}
+        placeholder={picker.itemGroupsQuery.isLoading ? 'Loading item groups…' : 'Choose an item group'}
+      />
+      <ErrorText
+        message={picker.itemGroupsQuery.isError ? extractErrorMessage(picker.itemGroupsQuery.error, 'Could not load item groups.') : null}
+      />
+
+      {picker.itemGroupId != null ? (
+        <>
+          <FieldLabel label="Items" />
+          <MultiSelect
+            label="Select items"
+            values={selectedItemIds}
+            options={(picker.itemsQuery.data ?? []).map(item => ({ value: item.id, label: itemLabel(item) }))}
+            onChange={onChange}
+            placeholder={picker.itemsQuery.isLoading ? 'Loading items…' : 'Choose one or more items'}
+          />
+          <ErrorText
+            message={picker.itemsQuery.isError ? extractErrorMessage(picker.itemsQuery.error, 'Could not load items.') : null}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
 type RegisterTab = 'assets' | 'returnables';
 
 function AssetRow({ asset }: { asset: AssetRegisterOut }) {
@@ -125,46 +169,72 @@ function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => 
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: listProjects });
   const mutation = useMutation({ mutationFn: createAsset });
   const picker = useItemPicker();
+  const [selectedItemIds, setSelectedItemIds] = useState<number[]>([]);
   const [ownerProjectId, setOwnerProjectId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = Boolean(picker.itemText && ownerProjectId);
+  const selectedGroup = picker.itemGroupsQuery.data?.find(group => group.id === picker.itemGroupId);
+  const selectedItems = selectedGroup
+    ? (picker.itemsQuery.data ?? [])
+        .filter(item => selectedItemIds.includes(item.id))
+        .map(item => ({
+          id: item.id,
+          item: `${selectedGroup.description} — ${itemLabel(item)}`,
+        }))
+    : [];
+  const canSubmit = selectedItems.length > 0 && ownerProjectId !== null;
 
   async function handleSubmit() {
-    if (!canSubmit || !ownerProjectId || !picker.itemText) return;
+    if (!canSubmit || ownerProjectId === null) return;
     setError(null);
+    const createdItemIds: number[] = [];
     try {
-      await mutation.mutateAsync({ item: picker.itemText, owner_project_id: ownerProjectId });
+      for (const item of selectedItems) {
+        await mutation.mutateAsync({ item: item.item, owner_project_id: ownerProjectId });
+        createdItemIds.push(item.id);
+      }
       await queryClient.invalidateQueries({ queryKey: ['registers', 'assets'] });
       picker.reset();
+      setSelectedItemIds([]);
       onClose();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not create this asset. Try again.'));
+      if (createdItemIds.length > 0) {
+        setSelectedItemIds(ids => ids.filter(id => !createdItemIds.includes(id)));
+        await queryClient.invalidateQueries({ queryKey: ['registers', 'assets'] });
+        setError(
+          `Created ${createdItemIds.length} of ${selectedItems.length} assets. The remaining items are still selected. ${extractErrorMessage(err, 'Could not create the next asset.')}`,
+        );
+      } else {
+        setError(extractErrorMessage(err, 'Could not create these assets. Try again.'));
+      }
     }
   }
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView>
+      <SafeAreaView style={styles.screen}>
         <View style={styles.screen}>
           <ScrollView contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>New asset</Text>
 
-          <ItemPickerFields picker={picker} />
+          <MultiItemPickerFields
+            picker={picker}
+            selectedItemIds={selectedItemIds}
+            onChange={setSelectedItemIds}
+            onGroupChange={id => {
+              picker.setItemGroupId(id);
+              setSelectedItemIds([]);
+            }}
+          />
 
           <FieldLabel label="Owner project" />
-          <View style={styles.chipRow}>
-            {(projects ?? []).map(project => (
-              <TouchableOpacity
-                key={project.id}
-                accessibilityRole="button"
-                style={[styles.chip, ownerProjectId === project.id && styles.chipActive]}
-                onPress={() => setOwnerProjectId(project.id)}
-              >
-                <Text style={[styles.chipText, ownerProjectId === project.id && styles.chipTextActive]}>{project.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <Select
+            label="Owner project"
+            value={ownerProjectId}
+            options={(projects ?? []).map(project => ({ value: project.id, label: project.name }))}
+            onChange={setOwnerProjectId}
+            placeholder="Choose a project"
+          />
 
           <ErrorText message={error} />
           <PrimaryButton label="Create asset" onPress={handleSubmit} disabled={!canSubmit} loading={mutation.isPending} />
@@ -205,7 +275,7 @@ function NewReturnableModal({ visible, onClose }: { visible: boolean; onClose: (
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView>
+      <SafeAreaView style={styles.screen}>
         <View style={styles.screen}>
           <ScrollView contentContainerStyle={styles.modalContent}>
             <Text style={styles.title}>Open returnable lot</Text>
@@ -216,18 +286,13 @@ function NewReturnableModal({ visible, onClose }: { visible: boolean; onClose: (
             <Input value={issuedQty} onChangeText={setIssuedQty} keyboardType="decimal-pad" />
 
             <FieldLabel label="Owner project" />
-            <View style={styles.chipRow}>
-              {(projects ?? []).map(project => (
-                <TouchableOpacity
-                  key={project.id}
-                  accessibilityRole="button"
-                  style={[styles.chip, ownerProjectId === project.id && styles.chipActive]}
-                  onPress={() => setOwnerProjectId(project.id)}
-                >
-                  <Text style={[styles.chipText, ownerProjectId === project.id && styles.chipTextActive]}>{project.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <Select
+              label="Owner project"
+              value={ownerProjectId}
+              options={(projects ?? []).map(project => ({ value: project.id, label: project.name }))}
+              onChange={setOwnerProjectId}
+              placeholder="Choose a project"
+            />
 
             <ErrorText message={error} />
             <PrimaryButton label="Open lot" onPress={handleSubmit} disabled={!canSubmit} loading={mutation.isPending} />
@@ -314,11 +379,6 @@ const styles = StyleSheet.create({
   holding: { fontSize: 12, color: '#8a97a6', marginTop: 2 },
   empty: { textAlign: 'center', color: '#8a97a6', marginTop: 40 },
   modalContent: { padding: 16, paddingBottom: 40 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#dce2e8', borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: '#e7edf7', borderColor: '#1d3a6e' },
-  chipText: { color: '#526171', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#1d3a6e' },
   cancelLink: { alignItems: 'center', marginTop: 14 },
   cancelLinkText: { color: '#6b7785', fontSize: 13, fontWeight: '600' },
 });

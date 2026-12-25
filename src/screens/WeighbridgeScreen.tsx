@@ -202,7 +202,7 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
           <FieldLabel label="Reading" />
           <View style={styles.readingCard}>
             {readingQuery.isLoading ? (
-              <ActivityIndicator color={ACCENT_DARK.blue} />
+              <ActivityIndicator color={ACCENT_DARK.primary} />
             ) : reading?.available ? (
               <>
                 <Text style={styles.readingValue}>{reading.weight_kg?.toLocaleString()} kg</Text>
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
 
   segmented: { flexDirection: 'row', backgroundColor: SURFACE, borderRadius: RADIUS, borderWidth: BORDER_WIDTH, borderColor: BORDER, padding: 3 },
   segment: { flex: 1, paddingVertical: 9, borderRadius: RADIUS - 4, alignItems: 'center' },
-  segmentActive: { backgroundColor: ACCENT_DARK.blue },
+  segmentActive: { backgroundColor: ACCENT_DARK.primary },
   segmentText: { color: MUTED, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   segmentTextActive: { color: '#fff', fontWeight: '700' },
   hint: { color: MUTED, fontSize: 12, lineHeight: 17, marginTop: 6, marginBottom: 6, fontWeight: '500' },
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   readingValue: { fontSize: 32, fontWeight: '900', color: TEXT },
   readingUnavailable: { fontSize: 13.5, color: MUTED, fontWeight: '600', textAlign: 'center' },
   modeLink: { alignItems: 'center', marginTop: 10 },
-  modeLinkText: { color: ACCENT_DARK.blue, fontSize: 13, fontWeight: '700' },
+  modeLinkText: { color: ACCENT_DARK.primary, fontSize: 13, fontWeight: '700' },
 
   photoRow: { alignItems: 'center', gap: 8, marginBottom: 4 },
   photoThumb: { width: '100%', height: 180, borderRadius: RADIUS, borderWidth: BORDER_WIDTH, borderColor: BORDER },

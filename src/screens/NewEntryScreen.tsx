@@ -7,11 +7,13 @@ import { useQuery } from '@tanstack/react-query';
 import { createEntry } from '../api/entries';
 import { getGateInConfig, scanDocument } from '../api/gateIn';
 import { listProjects, listWeighbridgeMachines } from '../api/projects';
+import { listItemGroups, listItems } from '../api/itemCatalog';
 import { ErrorText, FieldLabel, Input, PrimaryButton, Select } from '../components/ui';
 import { ACCENT_DARK, BG, BORDER, BORDER_WIDTH, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { extractErrorMessage } from '../api/client';
 import { PassType } from '../types/entries';
 import { OcrDocType } from '../types/gateIn';
+import { itemLabel } from '../types/itemCatalog';
 
 const SCAN_NO_PHOTO_DETAIL = 'Could not read that photo. Try again.';
 const SCAN_NOT_FOUND_DETAIL = (label: string) => `Could not read a ${label} from that photo. Enter it manually.`;
@@ -27,11 +29,26 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
   const { data: gateInConfig } = useQuery({ queryKey: ['gate-in', 'config'], queryFn: getGateInConfig });
 
   const [passType, setPassType] = useState<PassType>('general');
+  const [itemGroupId, setItemGroupId] = useState<number | null>(null);
+  const [itemId, setItemId] = useState<number | null>(null);
+  const [materialQuantity, setMaterialQuantity] = useState('');
   const [projectId, setProjectId] = useState<number | null>(null);
   const [machineKey, setMachineKey] = useState<string | null>(null);
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
+
+  const { data: itemGroups, isError: itemGroupsError, error: itemGroupsErrorDetail } = useQuery({
+    queryKey: ['item-groups'],
+    queryFn: listItemGroups,
+    enabled: passType === 'general',
+  });
+  const { data: items, isError: itemsError, error: itemsErrorDetail } = useQuery({
+    queryKey: ['items', itemGroupId],
+    queryFn: () => listItems(itemGroupId as number),
+    enabled: passType === 'general' && itemGroupId !== null,
+  });
+  const selectedItem = items?.find(item => item.id === itemId);
 
   // Inward-only
   const [poNumber, setPoNumber] = useState('');
@@ -83,22 +100,28 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
 
   const canSubmit = Boolean(
     projectId &&
-      machineKey &&
+      (passType === 'inward' ? machineKey : true) &&
       vehicleNumber.trim() &&
       driverName.trim() &&
+      (passType !== 'general' ||
+        (!itemGroupId && !itemId && !materialQuantity.trim()) ||
+        (itemGroupId !== null && selectedItem && Number(materialQuantity) > 0)) &&
       (passType === 'general' ||
         (poNumber.trim() && challanNumber.trim() && material.trim() && quantity.trim() && uom.trim())),
   );
 
   async function handleSubmit() {
-    if (!canSubmit || !projectId || !machineKey || isSubmitting) return;
+    if (!canSubmit || !projectId || (passType === 'inward' && !machineKey) || isSubmitting) return;
     setIsSubmitting(true);
     setError(null);
     try {
       const entry = await createEntry({
         vehicle_number: vehicleNumber.trim(),
         project_id: projectId,
-        machine_key: machineKey,
+        // A general pass never weighs, so it can skip the weighbridge-machine credential
+        // entirely — the backend resolves its project straight from project_id instead
+        // (see Backend/app/pass_creation.py::_resolve_project_directly).
+        machine_key: passType === 'inward' ? machineKey : null,
         driver_name: driverName.trim(),
         driver_phone: driverPhone.trim() || null,
         pass_type: passType,
@@ -110,6 +133,15 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
             }
           : {
               transfer_doc_no: showTransferDoc && transferDocNo.trim() ? transferDocNo.trim() : null,
+              ...(itemGroupId !== null && selectedItem && Number(materialQuantity) > 0
+                ? {
+                    material_lines: [{
+                      item_group_id: itemGroupId,
+                      description: itemLabel(selectedItem),
+                      quantity: Number(materialQuantity),
+                    }],
+                  }
+                : {}),
             }),
       });
       navigation.replace('EntryDetail', { entryId: entry.id });
@@ -121,7 +153,7 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
   }
 
   return (
-    <SafeAreaView>
+    <SafeAreaView {...({ style: styles.safeArea } as any)}>
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>New gate-in</Text>
@@ -155,7 +187,7 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
           }}
         />
 
-        {projectId ? (
+        {projectId && passType === 'inward' ? (
           <>
             <FieldLabel label="Weighbridge machine" />
             <View style={styles.chipRow}>
@@ -229,14 +261,53 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
             <Input value={uom} onChangeText={setUom} placeholder="e.g. bag" />
           </>
         ) : (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.collapsedRow}
-            onPress={() => setShowTransferDoc(v => !v)}
-          >
-            <Text style={styles.collapsedText}>Carrying a transferable asset or returnable? (optional)</Text>
-            <Text style={styles.chevron}>{showTransferDoc ? '⌃' : '⌄'}</Text>
-          </TouchableOpacity>
+          <>
+            <Text style={styles.sectionLabel}>Material details (optional)</Text>
+            <FieldLabel label="Item group" />
+            <Select
+              label="Item group"
+              value={itemGroupId}
+              options={(itemGroups ?? []).map(group => ({ value: group.id, label: group.description }))}
+              onChange={id => {
+                setItemGroupId(id);
+                setItemId(null);
+              }}
+              placeholder="Choose an item group"
+            />
+            <ErrorText
+              message={itemGroupsError ? extractErrorMessage(itemGroupsErrorDetail, 'Could not load item groups.') : null}
+            />
+
+            {itemGroupId !== null ? (
+              <>
+                <FieldLabel label="Item" />
+                <Select
+                  label="Item"
+                  value={itemId}
+                  options={(items ?? []).map(item => ({ value: item.id, label: itemLabel(item) }))}
+                  onChange={setItemId}
+                  placeholder="Choose an item"
+                />
+                <ErrorText message={itemsError ? extractErrorMessage(itemsErrorDetail, 'Could not load items.') : null} />
+                <FieldLabel label="Quantity" />
+                <Input
+                  value={materialQuantity}
+                  onChangeText={setMaterialQuantity}
+                  keyboardType="decimal-pad"
+                  placeholder="e.g. 10"
+                />
+              </>
+            ) : null}
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.collapsedRow}
+              onPress={() => setShowTransferDoc(v => !v)}
+            >
+              <Text style={styles.collapsedText}>Carrying a transferable asset or returnable? (optional)</Text>
+              <Text style={styles.chevron}>{showTransferDoc ? '⌃' : '⌄'}</Text>
+            </TouchableOpacity>
+          </>
         )}
 
         {passType === 'general' && showTransferDoc ? (
@@ -266,9 +337,11 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
   screen: { flex: 1, backgroundColor: BG },
   content: { padding: 16, paddingBottom: 40 },
   title: { fontSize: 22, fontWeight: '700', color: TEXT, marginBottom: 4 },
+  sectionLabel: { color: TEXT, fontSize: 15, fontWeight: '700', marginTop: 16 },
   segmented: {
     flexDirection: 'row',
     backgroundColor: SURFACE,
@@ -278,7 +351,7 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   segment: { flex: 1, paddingVertical: 9, paddingHorizontal: 10, borderRadius: RADIUS - 4, alignItems: 'center', justifyContent: 'center' },
-  segmentActive: { backgroundColor: ACCENT_DARK.blue },
+  segmentActive: { backgroundColor: ACCENT_DARK.primary },
   segmentText: { color: MUTED, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   segmentTextActive: { color: '#fff', fontWeight: '700' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -287,7 +360,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: RADIUS,
-    backgroundColor: ACCENT_DARK.blue,
+    backgroundColor: ACCENT_DARK.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -300,7 +373,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
   },
-  chipActive: { backgroundColor: ACCENT_DARK.blue, borderColor: ACCENT_DARK.blue },
+  chipActive: { backgroundColor: ACCENT_DARK.primary, borderColor: ACCENT_DARK.primary },
   chipText: { color: MUTED, fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   hint: { color: MUTED, fontSize: 12, lineHeight: 17, marginTop: 4, marginBottom: 6, fontWeight: '500' },
@@ -317,7 +390,7 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE,
   },
   collapsedText: { color: TEXT, fontSize: 13, fontWeight: '600' },
-  chevron: { color: ACCENT_DARK.blue, fontSize: 16, fontWeight: '700' },
+  chevron: { color: ACCENT_DARK.primary, fontSize: 16, fontWeight: '700' },
   transferBox: {
     backgroundColor: SURFACE,
     borderRadius: RADIUS,
