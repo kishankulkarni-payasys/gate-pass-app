@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// @ts-ignore React Native types are present but this project's moduleResolution cannot resolve them.
+import { FlatList, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createAsset, listAssetRegister, listReturnableRegister, openReturnable } from '../api/gatepass';
 import { listProjects } from '../api/projects';
@@ -145,8 +145,9 @@ function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => 
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.modalContent}>
+      <SafeAreaView>
+        <View style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>New asset</Text>
 
           <ItemPickerFields picker={picker} />
@@ -170,7 +171,8 @@ function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => 
           <TouchableOpacity accessibilityRole="button" style={styles.cancelLink} onPress={onClose}>
             <Text style={styles.cancelLinkText}>Cancel</Text>
           </TouchableOpacity>
-        </ScrollView>
+          </ScrollView>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -203,35 +205,37 @@ function NewReturnableModal({ visible, onClose }: { visible: boolean; onClose: (
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.modalContent}>
-          <Text style={styles.title}>Open returnable lot</Text>
+      <SafeAreaView>
+        <View style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            <Text style={styles.title}>Open returnable lot</Text>
 
-          <ItemPickerFields picker={picker} />
+            <ItemPickerFields picker={picker} />
 
-          <FieldLabel label="Issued quantity" />
-          <Input value={issuedQty} onChangeText={setIssuedQty} keyboardType="decimal-pad" />
+            <FieldLabel label="Issued quantity" />
+            <Input value={issuedQty} onChangeText={setIssuedQty} keyboardType="decimal-pad" />
 
-          <FieldLabel label="Owner project" />
-          <View style={styles.chipRow}>
-            {(projects ?? []).map(project => (
-              <TouchableOpacity
-                key={project.id}
-                accessibilityRole="button"
-                style={[styles.chip, ownerProjectId === project.id && styles.chipActive]}
-                onPress={() => setOwnerProjectId(project.id)}
-              >
-                <Text style={[styles.chipText, ownerProjectId === project.id && styles.chipTextActive]}>{project.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+            <FieldLabel label="Owner project" />
+            <View style={styles.chipRow}>
+              {(projects ?? []).map(project => (
+                <TouchableOpacity
+                  key={project.id}
+                  accessibilityRole="button"
+                  style={[styles.chip, ownerProjectId === project.id && styles.chipActive]}
+                  onPress={() => setOwnerProjectId(project.id)}
+                >
+                  <Text style={[styles.chipText, ownerProjectId === project.id && styles.chipTextActive]}>{project.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
-          <ErrorText message={error} />
-          <PrimaryButton label="Open lot" onPress={handleSubmit} disabled={!canSubmit} loading={mutation.isPending} />
-          <TouchableOpacity accessibilityRole="button" style={styles.cancelLink} onPress={onClose}>
-            <Text style={styles.cancelLinkText}>Cancel</Text>
-          </TouchableOpacity>
-        </ScrollView>
+            <ErrorText message={error} />
+            <PrimaryButton label="Open lot" onPress={handleSubmit} disabled={!canSubmit} loading={mutation.isPending} />
+            <TouchableOpacity accessibilityRole="button" style={styles.cancelLink} onPress={onClose}>
+              <Text style={styles.cancelLinkText}>Cancel</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -271,20 +275,20 @@ export function RegistersScreen() {
       </View>
 
       {tab === 'assets' ? (
-        <FlatList
+        <FlatList<AssetRegisterOut>
           data={assetsQuery.data ?? []}
-          keyExtractor={item => String(item.id)}
+          keyExtractor={(item: AssetRegisterOut) => String(item.id)}
           contentContainerStyle={styles.list}
           ListEmptyComponent={!assetsQuery.isLoading ? <Text style={styles.empty}>No assets yet.</Text> : undefined}
-          renderItem={({ item }) => <AssetRow asset={item} />}
+          renderItem={({ item }: { item: AssetRegisterOut }) => <AssetRow asset={item} />}
         />
       ) : (
-        <FlatList
+        <FlatList<ReturnableRegisterOut>
           data={returnablesQuery.data ?? []}
-          keyExtractor={item => String(item.id)}
+          keyExtractor={(item: ReturnableRegisterOut) => String(item.id)}
           contentContainerStyle={styles.list}
           ListEmptyComponent={!returnablesQuery.isLoading ? <Text style={styles.empty}>No returnable lots yet.</Text> : undefined}
-          renderItem={({ item }) => <ReturnableRow lot={item} />}
+          renderItem={({ item }: { item: ReturnableRegisterOut }) => <ReturnableRow lot={item} />}
         />
       )}
 

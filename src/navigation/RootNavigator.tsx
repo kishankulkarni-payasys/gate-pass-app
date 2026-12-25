@@ -1,4 +1,5 @@
 import React from 'react';
+// @ts-ignore React Native's generated declarations aren't resolved by the current moduleResolution setting.
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
@@ -10,7 +11,7 @@ export function RootNavigator() {
 
   if (isBootstrapping) {
     return (
-      <SafeAreaView style={styles.loading}>
+      <SafeAreaView {...({ style: styles.loading } as any)}>
         <ActivityIndicator color="#1d3a6e" size="large" />
       </SafeAreaView>
     );

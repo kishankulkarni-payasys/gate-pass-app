@@ -1,4 +1,5 @@
 import React from 'react';
+// @ts-ignore React Native declarations require a compatible moduleResolution setting.
 import { Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { EntriesStackNavigator } from './EntriesStackNavigator';

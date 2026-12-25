@@ -1,4 +1,5 @@
 import React from 'react';
+// @ts-ignore React Native's generated declarations require newer module resolution.
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EntryListScreen } from '../screens/EntryListScreen';

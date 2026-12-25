@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+// @ts-ignore React Native's generated declarations are not resolved with the current moduleResolution.
 import { FlatList, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +14,48 @@ import { Role } from '../types/auth';
 
 type AdminTab = 'machines' | 'users';
 
-const ROLE_OPTIONS: { value: Role; label: string }[] = [
+interface RoleOption {
+  value: Role;
+  label: string;
+}
+
+interface MachineRowProps {
+  machine: WeighbridgeMachine;
+  onPress: () => void;
+}
+
+interface MachineModalProps {
+  visible: boolean;
+  onClose: () => void;
+  projects: Project[];
+  editing: WeighbridgeMachine | null;
+}
+
+interface UserRowProps {
+  user: AdminUser;
+  projects: Project[];
+  onPress: () => void;
+}
+
+interface UserModalProps {
+  visible: boolean;
+  onClose: () => void;
+  projects: Project[];
+  machines: WeighbridgeMachine[];
+  editing: AdminUser | null;
+}
+
+interface MachineUpdateVars {
+  id: number;
+  payload: Parameters<typeof updateWeighbridgeMachine>[1];
+}
+
+interface UserUpdateVars {
+  id: number;
+  payload: Parameters<typeof updateUser>[1];
+}
+
+const ROLE_OPTIONS: RoleOption[] = [
   { value: 'admin', label: 'Admin' },
   { value: 'security_guard', label: 'Security guard' },
   { value: 'weighbridge_operator', label: 'Weighbridge operator' },
@@ -22,7 +64,10 @@ const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'site_supervisor', label: 'Site supervisor' },
 ];
 
-const ROLE_LABELS: Record<string, string> = Object.fromEntries(ROLE_OPTIONS.map(option => [option.value, option.label]));
+const ROLE_LABELS: Record<string, string> = ROLE_OPTIONS.reduce((labels, option) => {
+  labels[option.value] = option.label;
+  return labels;
+}, {} as Record<string, string>);
 
 function toggleId(ids: number[], id: number): number[] {
   return ids.includes(id) ? ids.filter(existing => existing !== id) : [...ids, id];
@@ -56,13 +101,7 @@ function MachineModal({
   onClose,
   projects,
   editing,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  projects: Project[];
-  editing: WeighbridgeMachine | null;
-}) {
-  const queryClient = useQueryClient();
+}: MachineModalProps): React.ReactElement {
   const [projectId, setProjectId] = useState<number | null>(editing?.project_id ?? null);
   const [machineId, setMachineId] = useState(editing?.machine_id ?? '');
   const [machineName, setMachineName] = useState(editing?.machine_name ?? '');
@@ -70,6 +109,7 @@ function MachineModal({
   const [location, setLocation] = useState(editing?.location ?? '');
   const [status, setStatus] = useState<'active' | 'inactive'>(editing?.status ?? 'active');
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   const createMutation = useMutation({ mutationFn: createWeighbridgeMachine });
   const updateMutation = useMutation({
@@ -118,8 +158,8 @@ function MachineModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.modalContent}>
+      <SafeAreaView>
+        <ScrollView style={styles.screen} contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>{editing ? 'Edit machine' : 'New machine'}</Text>
 
           <FieldLabel label="Project" />
@@ -190,7 +230,7 @@ function UserRow({ user, projects, onPress }: { user: AdminUser; projects: Proje
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress}>
       <Card>
-        <View style={styles.rowHeader}>
+        <View style={styles.rowHeader}>UserRowProps
           <Text style={styles.rowTitle}>{user.full_name}</Text>
           <Badge label={user.is_active ? 'active' : 'inactive'} tone={user.is_active ? 'good' : 'crit'} />
         </View>
@@ -306,8 +346,8 @@ function UserModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.modalContent}>
+      <SafeAreaView>
+        <ScrollView style={styles.screen} contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>{editing ? 'Edit user' : 'New user'}</Text>
 
           {editing ? (
@@ -444,11 +484,12 @@ export function AdminScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Admin</Text>
-        <PrimaryButton label={tab === 'machines' ? 'New machine' : 'New user'} onPress={() => setIsCreating(true)} />
-      </View>
+    <SafeAreaView>
+      <View style={styles.screen}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Admin</Text>
+          <PrimaryButton label={tab === 'machines' ? 'New machine' : 'New user'} onPress={() => setIsCreating(true)} />
+        </View>
 
       <View style={styles.segmented}>
         {(['machines', 'users'] as AdminTab[]).map(value => (
@@ -466,20 +507,20 @@ export function AdminScreen() {
       </View>
 
       {tab === 'machines' ? (
-        <FlatList
+        <FlatList<WeighbridgeMachine>
           data={machinesQuery.data ?? []}
-          keyExtractor={item => String(item.id)}
+          keyExtractor={(item: WeighbridgeMachine) => String(item.id)}
           contentContainerStyle={styles.list}
           ListEmptyComponent={!machinesQuery.isLoading ? <Text style={styles.empty}>No machines yet.</Text> : undefined}
-          renderItem={({ item }) => <MachineRow machine={item} onPress={() => setEditingMachine(item)} />}
+          renderItem={({ item }: { item: WeighbridgeMachine }) => <MachineRow machine={item} onPress={() => setEditingMachine(item)} />}
         />
       ) : (
-        <FlatList
+        <FlatList<AdminUser>
           data={usersQuery.data ?? []}
-          keyExtractor={item => String(item.id)}
+          keyExtractor={(item: AdminUser) => String(item.id)}
           contentContainerStyle={styles.list}
           ListEmptyComponent={!usersQuery.isLoading ? <Text style={styles.empty}>No users yet.</Text> : undefined}
-          renderItem={({ item }) => <UserRow user={item} projects={projects ?? []} onPress={() => setEditingUser(item)} />}
+          renderItem={({ item }: { item: AdminUser }) => <UserRow user={item} projects={projects ?? []} onPress={() => setEditingUser(item)} />}
         />
       )}
 
@@ -496,6 +537,7 @@ export function AdminScreen() {
         machines={machinesQuery.data ?? []}
         editing={editingUser}
       />
+      </View>
     </SafeAreaView>
   );
 }

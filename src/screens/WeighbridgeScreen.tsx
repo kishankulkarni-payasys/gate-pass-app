@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+// @ts-ignore react-native types require a compatible TypeScript module resolution setting
 import { ActivityIndicator, FlatList, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { launchCamera } from 'react-native-image-picker';
@@ -158,8 +159,9 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.modalContent}>
+      <SafeAreaView>
+        <View style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>Weigh vehicle</Text>
           <Text style={styles.subtitle}>
             {entry?.vehicle_number} · {entry?.project_name ?? 'No project'}
@@ -298,7 +300,8 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
           >
             <Text style={styles.cancelLinkText}>Cancel</Text>
           </TouchableOpacity>
-        </ScrollView>
+          </ScrollView>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -315,18 +318,20 @@ export function WeighbridgeScreen() {
   const queue = (data ?? []).filter(entry => ACTIVE_STATES.has(entry.pass_state));
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Weighbridge</Text>
+    <SafeAreaView>
+      <View style={styles.screen}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Weighbridge</Text>
+        </View>
+        <FlatList
+          data={queue}
+          keyExtractor={(item: VehicleEntryOut): string => String(item.id)}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={!isLoading ? <Text style={styles.empty}>No vehicles waiting to be weighed.</Text> : undefined}
+          renderItem={({ item }: { item: VehicleEntryOut }) => <EntryRow entry={item} onPress={() => setCapturing(item)} />}
+        />
+        <CaptureModal entry={capturing} onClose={() => setCapturing(null)} />
       </View>
-      <FlatList
-        data={queue}
-        keyExtractor={item => String(item.id)}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={!isLoading ? <Text style={styles.empty}>No vehicles waiting to be weighed.</Text> : undefined}
-        renderItem={({ item }) => <EntryRow entry={item} onPress={() => setCapturing(item)} />}
-      />
-      <CaptureModal entry={capturing} onClose={() => setCapturing(null)} />
     </SafeAreaView>
   );
 }

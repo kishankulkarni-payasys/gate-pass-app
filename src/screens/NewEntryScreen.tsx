@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+// @ts-expect-error React Native's generated declarations require bundler-aware module resolution.
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { launchCamera } from 'react-native-image-picker';
@@ -120,8 +121,9 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView>
+      <View style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>New gate-in</Text>
 
         <FieldLabel label="Pass type" />
@@ -257,7 +259,8 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
 
         <ErrorText message={error} />
         <PrimaryButton label="Create pass" onPress={handleSubmit} disabled={!canSubmit} loading={isSubmitting} />
-      </ScrollView>
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }

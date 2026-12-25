@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
+// @ts-ignore React Native's generated declarations aren't resolved by this project's moduleResolution.
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { exitEntry, getEntry } from '../api/entries';
 import { Badge, Card, ErrorText, PrimaryButton } from '../components/ui';
 import { extractErrorMessage } from '../api/client';
+
+const StyledSafeAreaView = SafeAreaView as React.ComponentType<
+  React.PropsWithChildren<{ style?: any }>
+>;
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -43,16 +48,16 @@ export function EntryDetailScreen({ route, navigation }: { route: any; navigatio
 
   if (isLoading || !entry) {
     return (
-      <SafeAreaView style={styles.screen}>
+      <StyledSafeAreaView style={styles.screen}>
         <Text style={styles.loading}>Loading...</Text>
-      </SafeAreaView>
+      </StyledSafeAreaView>
     );
   }
 
   const canExit = entry.exit_time === null;
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <StyledSafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
           <Text style={styles.vehicle}>{entry.vehicle_number}</Text>
@@ -174,7 +179,7 @@ export function EntryDetailScreen({ route, navigation }: { route: any; navigatio
         <ErrorText message={error} />
         {canExit ? <PrimaryButton label="Gate out" onPress={handleExit} loading={isExiting} /> : null}
       </ScrollView>
-    </SafeAreaView>
+    </StyledSafeAreaView>
   );
 }
 

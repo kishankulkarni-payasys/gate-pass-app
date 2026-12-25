@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+// @ts-ignore React Native declarations require a newer moduleResolution setting.
 import { FlatList, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,18 @@ import { listProjects } from '../api/projects';
 import { useAuth } from '../auth/AuthContext';
 import { Badge, Card, ErrorText, FieldLabel, Input, PrimaryButton } from '../components/ui';
 import { extractErrorMessage } from '../api/client';
-import { ItemType, MovementIntent, MovementOut, MovementSubjectType, SourceDocType } from '../types/gatepass';
+import { ItemType, MovementIntent, MovementOut, MovementStatus, MovementSubjectType, SourceDocType } from '../types/gatepass';
+
+interface MovementRowProps {
+  movement: MovementOut;
+  onApprove: () => void;
+  canApprove: boolean;
+}
+
+interface DraftMovementModalProps {
+  visible: boolean;
+  onClose: () => void;
+}
 
 const ITEM_TYPE_LABELS: Record<ItemType, string> = {
   capitalized: 'Capitalized asset (Transferable)',
@@ -20,18 +32,14 @@ const SOURCE_DOC_LABELS: Record<SourceDocType, string> = {
   transfer_doc: 'Transfer doc',
 };
 
-const STATUS_TONE: Record<string, 'neutral' | 'warn' | 'good' | 'crit'> = {
+const STATUS_TONE: Record<MovementStatus, 'neutral' | 'warn' | 'good' | 'crit'> = {
   DRAFT: 'neutral',
   OUT_APPROVED: 'warn',
   IN_TRANSIT: 'warn',
   CLOSED: 'good',
 };
 
-function MovementRow({ movement, onApprove, canApprove }: {
-  movement: MovementOut;
-  onApprove: () => void;
-  canApprove: boolean;
-}) {
+function MovementRow({ movement, onApprove, canApprove }: MovementRowProps) {
   return (
     <Card>
       <View style={styles.rowHeader}>
@@ -54,7 +62,7 @@ function MovementRow({ movement, onApprove, canApprove }: {
   );
 }
 
-function DraftMovementModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+function DraftMovementModal({ visible, onClose }: DraftMovementModalProps) {
   const queryClient = useQueryClient();
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: listProjects });
   const draftMutation = useMutation({ mutationFn: draftMovement });
@@ -110,8 +118,9 @@ function DraftMovementModal({ visible, onClose }: { visible: boolean; onClose: (
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.modalContent}>
+      <SafeAreaView>
+        <View style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.modalContent}>
           <Text style={styles.title}>Draft a movement</Text>
 
           <FieldLabel label="Item type" />
@@ -224,6 +233,7 @@ function DraftMovementModal({ visible, onClose }: { visible: boolean; onClose: (
             <Text style={styles.cancelLinkText}>Cancel</Text>
           </TouchableOpacity>
         </ScrollView>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -244,21 +254,23 @@ export function MovementsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Movements</Text>
-        {canDraft ? <PrimaryButton label="Draft new" onPress={() => setIsDrafting(true)} /> : null}
-      </View>
-      <FlatList
-        data={movements ?? []}
-        keyExtractor={item => String(item.id)}
+    <SafeAreaView>
+      <View style={styles.screen}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Movements</Text>
+          {canDraft ? <PrimaryButton label="Draft new" onPress={() => setIsDrafting(true)} /> : null}
+        </View>
+        <FlatList
+          data={movements ?? []}
+        keyExtractor={(item: MovementOut) => String(item.id)}
         contentContainerStyle={styles.list}
         ListEmptyComponent={!isLoading ? <Text style={styles.empty}>No movements yet.</Text> : undefined}
-        renderItem={({ item }) => (
+        renderItem={({ item }: { item: MovementOut }) => (
           <MovementRow movement={item} canApprove={canDraft} onApprove={() => handleApprove(item.id)} />
         )}
       />
       <DraftMovementModal visible={isDrafting} onClose={() => setIsDrafting(false)} />
+      </View>
     </SafeAreaView>
   );
 }

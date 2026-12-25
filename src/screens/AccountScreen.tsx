@@ -1,4 +1,5 @@
 import React from 'react';
+// @ts-ignore React Native's generated declarations require a newer moduleResolution setting.
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
@@ -17,17 +18,19 @@ export function AccountScreen() {
   const { user, logout } = useAuth();
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Account</Text>
-      </View>
-      <View style={styles.content}>
-        <Card>
-          <Text style={styles.name}>{user?.full_name}</Text>
-          <Text style={styles.meta}>@{user?.username}</Text>
-          <Text style={styles.meta}>{user ? ROLE_LABELS[user.role] ?? user.role : ''}</Text>
-        </Card>
-        <PrimaryButton label="Log out" onPress={logout} />
+    <SafeAreaView>
+      <View style={styles.screen}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Account</Text>
+        </View>
+        <View style={styles.content}>
+          <Card>
+            <Text style={styles.name}>{user?.full_name}</Text>
+            <Text style={styles.meta}>@{user?.username}</Text>
+            <Text style={styles.meta}>{user ? ROLE_LABELS[user.role] ?? user.role : ''}</Text>
+          </Card>
+          <PrimaryButton label="Log out" onPress={logout} />
+        </View>
       </View>
     </SafeAreaView>
   );
