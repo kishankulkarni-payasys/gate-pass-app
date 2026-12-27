@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +18,7 @@ const OPEN_STATE_TONE: Record<string, 'neutral' | 'warn' | 'good' | 'crit'> = {
   CANCELLED: 'neutral',
 };
 
-function EntryRow({ entry, onPress }: { entry: VehicleEntryOut; onPress: () => void }) {
+const EntryRow = React.memo(function EntryRowImpl({ entry, onPress }: { entry: VehicleEntryOut; onPress: () => void }) {
   return (
     <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={onPress}>
       <View style={styles.rowHeader}>
@@ -34,7 +34,7 @@ function EntryRow({ entry, onPress }: { entry: VehicleEntryOut; onPress: () => v
       <Text style={styles.time}>{new Date(entry.entry_time).toLocaleString()}</Text>
     </TouchableOpacity>
   );
-}
+});
 
 export function EntryListScreen({ navigation }: { navigation: any }) {
   const { data, isLoading, refetch, isRefetching } = useQuery({
@@ -55,6 +55,14 @@ export function EntryListScreen({ navigation }: { navigation: any }) {
     [data, projectFilter],
   );
 
+  const keyExtractor = useCallback((item: VehicleEntryOut) => String(item.id), []);
+  const renderItem = useCallback(
+    ({ item }: { item: VehicleEntryOut }) => (
+      <EntryRow entry={item} onPress={() => navigation.navigate('EntryDetail', { entryId: item.id })} />
+    ),
+    [navigation],
+  );
+
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <View style={styles.filters}>
@@ -69,13 +77,15 @@ export function EntryListScreen({ navigation }: { navigation: any }) {
       </View>
       <FlatList
         data={filteredEntries}
-        keyExtractor={item => String(item.id)}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={async () => { await refetch(); }} />}
         ListEmptyComponent={!isLoading ? <Text style={styles.empty}>No passes yet.</Text> : undefined}
-        renderItem={({ item }) => (
-          <EntryRow entry={item} onPress={() => navigation.navigate('EntryDetail', { entryId: item.id })} />
-        )}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews
       />
     </SafeAreaView>
   );

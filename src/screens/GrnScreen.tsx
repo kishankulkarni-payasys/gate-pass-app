@@ -7,6 +7,7 @@ import { approveGrn, editGrnLines, getGrn, listStoreWork, retryGrnPost, startGrn
 import { extractErrorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Badge, ErrorText, Input, PrimaryButton } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { ACCENT_DARK, BG, BORDER, BORDER_WIDTH, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { ErpStatus, GrnLineOut, GrnOut, GrnWorkGroup, GrnWorkItem } from '../types/grn';
 
@@ -156,6 +157,7 @@ function linesToEditState(lines: GrnLineOut[]): LineEditState {
 
 function GrnDetailBody({ grn, item, canAct, onClose }: { grn: GrnOut; item: GrnWorkItem; canAct: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [edits, setEdits] = useState<LineEditState>(() => linesToEditState(grn.lines));
   const [error, setError] = useState<string | null>(null);
 
@@ -181,20 +183,39 @@ function GrnDetailBody({ grn, item, canAct, onClose }: { grn: GrnOut; item: GrnW
     onSuccess: async data => {
       setEdits(linesToEditState(data.lines));
       await invalidate();
+      showToast('Changes saved');
     },
-    onError: err => setError(extractErrorMessage(err, 'Could not save these changes. Try again.')),
+    onError: err => {
+      const message = extractErrorMessage(err, 'Could not save these changes. Try again.');
+      setError(message);
+      showToast(message, 'error');
+    },
   });
 
   const approveMutation = useMutation({
     mutationFn: () => approveGrn(item.entry_id),
-    onSuccess: invalidate,
-    onError: err => setError(extractErrorMessage(err, 'Could not approve this GRN. Try again.')),
+    onSuccess: async () => {
+      await invalidate();
+      showToast('GRN approved');
+    },
+    onError: err => {
+      const message = extractErrorMessage(err, 'Could not approve this GRN. Try again.');
+      setError(message);
+      showToast(message, 'error');
+    },
   });
 
   const retryMutation = useMutation({
     mutationFn: () => retryGrnPost(item.entry_id),
-    onSuccess: invalidate,
-    onError: err => setError(extractErrorMessage(err, 'Could not retry the ERP post. Try again.')),
+    onSuccess: async () => {
+      await invalidate();
+      showToast('ERP post retried');
+    },
+    onError: err => {
+      const message = extractErrorMessage(err, 'Could not retry the ERP post. Try again.');
+      setError(message);
+      showToast(message, 'error');
+    },
   });
 
   const erpBadge = grn.erp_status ? ERP_BADGE[grn.erp_status] : null;
@@ -301,6 +322,7 @@ function GrnDetailModal({ item, canAct, onClose }: { item: GrnWorkItem | null; c
 export function GrnScreen() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const canAct = user?.role === 'admin' || user?.role === 'store_incharge';
   const [filter, setFilter] = useState<GrnWorkGroup | 'all'>('all');
   const [selected, setSelected] = useState<GrnWorkItem | null>(null);
@@ -316,7 +338,9 @@ export function GrnScreen() {
       await queryClient.invalidateQueries({ queryKey: ['grn', 'work'] });
       const item = items.find(candidate => candidate.entry_id === entryId);
       if (item) setSelected({ ...item, group: 'draft', grn_status: 'draft' });
+      showToast('GRN started');
     },
+    onError: err => showToast(extractErrorMessage(err, 'Could not start this GRN. Try again.'), 'error'),
     onSettled: () => setStartingId(null),
   });
 

@@ -9,6 +9,7 @@ import { getGateInConfig, scanDocument } from '../api/gateIn';
 import { listProjects, listWeighbridgeMachines } from '../api/projects';
 import { listItemGroups, listItems } from '../api/itemCatalog';
 import { ErrorText, FieldLabel, Input, PrimaryButton, Select } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { ACCENT_DARK, BG, BORDER, BORDER_WIDTH, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { extractErrorMessage } from '../api/client';
 import { PassType } from '../types/entries';
@@ -24,6 +25,7 @@ const PASS_TYPES: { value: PassType; label: string }[] = [
 ];
 
 export function NewEntryScreen({ navigation }: { navigation: any }) {
+  const { showToast } = useToast();
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: listProjects });
   const { data: machines } = useQuery({ queryKey: ['weighbridge-machines'], queryFn: listWeighbridgeMachines });
   const { data: gateInConfig } = useQuery({ queryKey: ['gate-in', 'config'], queryFn: getGateInConfig });
@@ -144,9 +146,12 @@ export function NewEntryScreen({ navigation }: { navigation: any }) {
                 : {}),
             }),
       });
+      showToast('Pass created');
       navigation.replace('EntryDetail', { entryId: entry.id });
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not create this pass. Try again.'));
+      const message = extractErrorMessage(err, 'Could not create this pass. Try again.');
+      setError(message);
+      showToast(message, 'error');
     } finally {
       setIsSubmitting(false);
     }

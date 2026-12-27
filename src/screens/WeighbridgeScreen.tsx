@@ -9,6 +9,7 @@ import { listWeighbridgeMachines } from '../api/projects';
 import { createWeighment, readIndicator } from '../api/weighing';
 import { extractErrorMessage } from '../api/client';
 import { Badge, ErrorText, FieldLabel, Input, PrimaryButton, Select } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { ACCENT_DARK, BG, BORDER, BORDER_WIDTH, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { VehicleEntryOut } from '../types/entries';
 import { WeighmentKind, WeightUnit } from '../types/weighing';
@@ -51,6 +52,7 @@ function EntryRow({ entry, onPress }: { entry: VehicleEntryOut; onPress: () => v
 
 function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [kind, setKind] = useState<WeighmentKind>('gross');
   const [machineKey, setMachineKey] = useState<string | null>(null);
   const [mode, setMode] = useState<'live' | 'manual'>('live');
@@ -61,6 +63,7 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const visible = entry !== null;
 
@@ -117,7 +120,8 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
   }
 
   async function handleSubmit() {
-    if (!canSubmit || !entry || !machineKey || !photo) return;
+    if (!canSubmit || !entry || !machineKey || !photo || isSubmitting) return;
+    setIsSubmitting(true);
     setError(null);
     try {
       const supersede_reason = isRecapture ? supersedeReason.trim() : undefined;
@@ -144,16 +148,21 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
       } catch (photoErr) {
         // The weight is already saved at this point — only the photo attachment failed.
         await queryClient.invalidateQueries({ queryKey: ['weighbridge', 'queue'] });
-        setError(
-          `Weight saved, but the photo didn't upload: ${extractErrorMessage(photoErr, 'Try again from the queue.')}`,
-        );
+        const message = `Weight saved, but the photo didn't upload: ${extractErrorMessage(photoErr, 'Try again from the queue.')}`;
+        setError(message);
+        showToast(message, 'error');
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['weighbridge', 'queue'] });
+      showToast('Weight captured');
       reset();
       onClose();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not save this weight. Try again.'));
+      const message = extractErrorMessage(err, 'Could not save this weight. Try again.');
+      setError(message);
+      showToast(message, 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -288,7 +297,7 @@ function CaptureModal({ entry, onClose }: { entry: VehicleEntryOut | null; onClo
             label={effectiveMode === 'live' ? 'Capture this reading' : 'Save weight'}
             onPress={handleSubmit}
             disabled={!canSubmit}
-            loading={mutation.isPending}
+            loading={isSubmitting}
           />
           <TouchableOpacity
             accessibilityRole="button"

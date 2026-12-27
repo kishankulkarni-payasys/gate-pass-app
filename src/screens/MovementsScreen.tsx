@@ -7,6 +7,7 @@ import { approveMovement, draftMovement, getDisposition, listMovements } from '.
 import { listProjects } from '../api/projects';
 import { useAuth } from '../auth/AuthContext';
 import { Badge, Card, ErrorText, FieldLabel, Input, PrimaryButton, Select } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { extractErrorMessage } from '../api/client';
 import { ItemType, MovementIntent, MovementOut, MovementStatus, MovementSubjectType, SourceDocType } from '../types/gatepass';
 
@@ -14,6 +15,7 @@ interface MovementRowProps {
   movement: MovementOut;
   onApprove: () => void;
   canApprove: boolean;
+  isApproving: boolean;
 }
 
 interface DraftMovementModalProps {
@@ -39,7 +41,7 @@ const STATUS_TONE: Record<MovementStatus, 'neutral' | 'warn' | 'good' | 'crit'> 
   CLOSED: 'good',
 };
 
-function MovementRow({ movement, onApprove, canApprove }: MovementRowProps) {
+function MovementRow({ movement, onApprove, canApprove, isApproving }: MovementRowProps) {
   return (
     <Card>
       <View style={styles.rowHeader}>
@@ -54,8 +56,14 @@ function MovementRow({ movement, onApprove, canApprove }: MovementRowProps) {
         {movement.effect ? ` · effect ${movement.effect}` : ''}
       </Text>
       {movement.status === 'DRAFT' && canApprove ? (
-        <TouchableOpacity accessibilityRole="button" style={styles.approveButton} onPress={onApprove}>
-          <Text style={styles.approveButtonText}>Approve</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isApproving }}
+          style={[styles.approveButton, isApproving && styles.approveButtonDisabled]}
+          onPress={onApprove}
+          disabled={isApproving}
+        >
+          <Text style={styles.approveButtonText}>{isApproving ? 'Approving…' : 'Approve'}</Text>
         </TouchableOpacity>
       ) : null}
     </Card>
@@ -64,6 +72,7 @@ function MovementRow({ movement, onApprove, canApprove }: MovementRowProps) {
 
 function DraftMovementModal({ visible, onClose }: DraftMovementModalProps) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: listProjects });
   const draftMutation = useMutation({ mutationFn: draftMovement });
 
@@ -110,9 +119,12 @@ function DraftMovementModal({ visible, onClose }: DraftMovementModalProps) {
       setSubjectRef('');
       setItem('');
       setQuantity('1');
+      showToast('Movement drafted');
       onClose();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not draft this movement. Try again.'));
+      const message = extractErrorMessage(err, 'Could not draft this movement. Try again.');
+      setError(message);
+      showToast(message, 'error');
     }
   }
 
@@ -232,15 +244,26 @@ function DraftMovementModal({ visible, onClose }: DraftMovementModalProps) {
 export function MovementsScreen() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { data: movements, isLoading } = useQuery({ queryKey: ['movements'], queryFn: () => listMovements() });
   const approveMutation = useMutation({ mutationFn: approveMovement });
   const [isDrafting, setIsDrafting] = useState(false);
+  const [approvingId, setApprovingId] = useState<number | null>(null);
 
   const canDraft = user?.role === 'admin' || user?.role === 'store_incharge';
 
   async function handleApprove(movementId: number) {
-    await approveMutation.mutateAsync(movementId);
-    await queryClient.invalidateQueries({ queryKey: ['movements'] });
+    if (approvingId !== null) return;
+    setApprovingId(movementId);
+    try {
+      await approveMutation.mutateAsync(movementId);
+      await queryClient.invalidateQueries({ queryKey: ['movements'] });
+      showToast('Movement approved');
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Could not approve this movement. Try again.'), 'error');
+    } finally {
+      setApprovingId(null);
+    }
   }
 
   return (
@@ -256,7 +279,12 @@ export function MovementsScreen() {
         contentContainerStyle={styles.list}
         ListEmptyComponent={!isLoading ? <Text style={styles.empty}>No movements yet.</Text> : undefined}
         renderItem={({ item }: { item: MovementOut }) => (
-          <MovementRow movement={item} canApprove={canDraft} onApprove={() => handleApprove(item.id)} />
+          <MovementRow
+            movement={item}
+            canApprove={canDraft}
+            onApprove={() => handleApprove(item.id)}
+            isApproving={approvingId === item.id}
+          />
         )}
       />
       <DraftMovementModal visible={isDrafting} onClose={() => setIsDrafting(false)} />
@@ -274,6 +302,7 @@ const styles = StyleSheet.create({
   docNo: { fontSize: 15, fontWeight: '700', color: '#15263a' },
   meta: { fontSize: 12.5, color: '#526171', marginTop: 4 },
   approveButton: { marginTop: 10, backgroundColor: '#1d3a6e', borderRadius: 8, paddingVertical: 9, alignItems: 'center' },
+  approveButtonDisabled: { opacity: 0.6 },
   approveButtonText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   empty: { textAlign: 'center', color: '#8a97a6', marginTop: 40 },
   modalContent: { padding: 16, paddingBottom: 40 },

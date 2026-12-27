@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { BORDER, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { extractErrorMessage } from '../api/client';
+import { useToast } from '../components/Toast';
 
 // Theme for this screen only — a dark "ops portal" hero over a floating white
 // sign-in card, distinct from the flat light palette used elsewhere in the app.
@@ -77,6 +78,7 @@ function Field({
 
 export function LoginScreen() {
   const { login } = useAuth();
+  const { showToast } = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -90,7 +92,9 @@ export function LoginScreen() {
     try {
       await login(username.trim(), password);
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not log in. Check your credentials and try again.'));
+      const message = extractErrorMessage(err, 'Could not log in. Check your credentials and try again.');
+      setError(message);
+      showToast(message, 'error');
     } finally {
       setIsSubmitting(false);
     }

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { exitEntry, getEntry } from '../api/entries';
 import { Badge, Card, ErrorText, PrimaryButton } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { extractErrorMessage } from '../api/client';
 
 const StyledSafeAreaView = SafeAreaView as React.ComponentType<
@@ -23,6 +24,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 export function EntryDetailScreen({ route, navigation }: { route: any; navigation: any }) {
   const { entryId } = route.params as { entryId: number };
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { data: entry, isLoading } = useQuery({
     queryKey: ['entries', entryId],
     queryFn: () => getEntry(entryId),
@@ -38,9 +40,12 @@ export function EntryDetailScreen({ route, navigation }: { route: any; navigatio
     try {
       await exitEntry(entryId);
       await queryClient.invalidateQueries({ queryKey: ['entries'] });
+      showToast('Vehicle gated out');
       navigation.goBack();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not gate this pass out. Try again.'));
+      const message = extractErrorMessage(err, 'Could not gate this pass out. Try again.');
+      setError(message);
+      showToast(message, 'error');
     } finally {
       setIsExiting(false);
     }

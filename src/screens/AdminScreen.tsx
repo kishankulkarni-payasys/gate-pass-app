@@ -7,6 +7,7 @@ import { createWeighbridgeMachine, listProjects, listWeighbridgeMachines, update
 import { createUser, listUsers, updateUser } from '../api/users';
 import { extractErrorMessage } from '../api/client';
 import { Badge, Card, ErrorText, FieldLabel, Input, MultiSelect, PrimaryButton, Select } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { ACCENT_DARK, BG, BORDER, BORDER_WIDTH, MUTED, RADIUS, SURFACE, TEXT } from '../components/flat';
 import { Project, WeighbridgeMachine } from '../types/projects';
 import { AdminUser, PROJECT_SCOPED_ROLES } from '../types/admin';
@@ -110,6 +111,7 @@ function MachineModal({
   const [status, setStatus] = useState<'active' | 'inactive'>(editing?.status ?? 'active');
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   const createMutation = useMutation({ mutationFn: createWeighbridgeMachine });
   const updateMutation = useMutation({
@@ -149,10 +151,13 @@ function MachineModal({
       }
       await queryClient.invalidateQueries({ queryKey: ['admin', 'machines'] });
       await queryClient.invalidateQueries({ queryKey: ['weighbridge-machines'] });
+      showToast(editing ? 'Machine updated' : 'Machine created');
       reset();
       onClose();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not save this machine. Try again.'));
+      const message = extractErrorMessage(err, 'Could not save this machine. Try again.');
+      setError(message);
+      showToast(message, 'error');
     }
   }
 
@@ -261,6 +266,7 @@ function UserModal({
   editing: AdminUser | null;
 }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [username, setUsername] = useState(editing?.username ?? '');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState(editing?.full_name ?? '');
@@ -337,10 +343,13 @@ function UserModal({
         });
       }
       await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      showToast(editing ? 'User updated' : 'User created');
       reset();
       onClose();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not save this user. Try again.'));
+      const message = extractErrorMessage(err, 'Could not save this user. Try again.');
+      setError(message);
+      showToast(message, 'error');
     }
   }
 

@@ -6,6 +6,7 @@ import { createAsset, listAssetRegister, listReturnableRegister, openReturnable 
 import { listProjects } from '../api/projects';
 import { listItemGroups, listItems } from '../api/itemCatalog';
 import { Badge, Card, ErrorText, FieldLabel, Input, MultiSelect, PrimaryButton, Select } from '../components/ui';
+import { useToast } from '../components/Toast';
 import { extractErrorMessage } from '../api/client';
 import { AssetRegisterOut, ReturnableRegisterOut } from '../types/gatepass';
 import { itemLabel } from '../types/itemCatalog';
@@ -166,6 +167,7 @@ function ReturnableRow({ lot }: { lot: ReturnableRegisterOut }) {
 
 function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: listProjects });
   const mutation = useMutation({ mutationFn: createAsset });
   const picker = useItemPicker();
@@ -194,6 +196,7 @@ function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => 
         createdItemIds.push(item.id);
       }
       await queryClient.invalidateQueries({ queryKey: ['registers', 'assets'] });
+      showToast(selectedItems.length > 1 ? `${selectedItems.length} assets created` : 'Asset created');
       picker.reset();
       setSelectedItemIds([]);
       onClose();
@@ -201,11 +204,13 @@ function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => 
       if (createdItemIds.length > 0) {
         setSelectedItemIds(ids => ids.filter(id => !createdItemIds.includes(id)));
         await queryClient.invalidateQueries({ queryKey: ['registers', 'assets'] });
-        setError(
-          `Created ${createdItemIds.length} of ${selectedItems.length} assets. The remaining items are still selected. ${extractErrorMessage(err, 'Could not create the next asset.')}`,
-        );
+        const message = `Created ${createdItemIds.length} of ${selectedItems.length} assets. The remaining items are still selected. ${extractErrorMessage(err, 'Could not create the next asset.')}`;
+        setError(message);
+        showToast(message, 'error');
       } else {
-        setError(extractErrorMessage(err, 'Could not create these assets. Try again.'));
+        const message = extractErrorMessage(err, 'Could not create these assets. Try again.');
+        setError(message);
+        showToast(message, 'error');
       }
     }
   }
@@ -250,6 +255,7 @@ function NewAssetModal({ visible, onClose }: { visible: boolean; onClose: () => 
 
 function NewReturnableModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: listProjects });
   const mutation = useMutation({ mutationFn: openReturnable });
   const picker = useItemPicker();
@@ -265,11 +271,14 @@ function NewReturnableModal({ visible, onClose }: { visible: boolean; onClose: (
     try {
       await mutation.mutateAsync({ item: picker.itemText, owner_project_id: ownerProjectId, issued_qty: Number(issuedQty) });
       await queryClient.invalidateQueries({ queryKey: ['registers', 'returnables'] });
+      showToast('Returnable lot opened');
       picker.reset();
       setIssuedQty('1');
       onClose();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Could not open this returnable lot. Try again.'));
+      const message = extractErrorMessage(err, 'Could not open this returnable lot. Try again.');
+      setError(message);
+      showToast(message, 'error');
     }
   }
 
